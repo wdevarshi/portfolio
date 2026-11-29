@@ -27,11 +27,21 @@ const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 const PRESETS: { label: string; cron: string }[] = [
   { label: 'Every minute', cron: '* * * * *' },
+  { label: 'Every 5 minutes', cron: '*/5 * * * *' },
   { label: 'Every hour', cron: '0 * * * *' },
   { label: 'Daily at midnight', cron: '0 0 * * *' },
-  { label: 'Mon at 9:00 AM', cron: '0 9 * * 1' },
-  { label: 'Monthly 1st', cron: '0 0 1 * *' },
   { label: 'Weekdays at 9 AM', cron: '0 9 * * 1-5' },
+  { label: 'Weekdays at 9:30 AM', cron: '30 9 * * 1-5' },
+  { label: 'Mon at 9:00 AM', cron: '0 9 * * 1' },
+  { label: 'Every 15 min, business hours (Mon–Fri)', cron: '*/15 9-17 * * 1-5' },
+  { label: 'Twice daily (8 AM & 8 PM)', cron: '0 8,20 * * *' },
+  { label: 'Monthly 1st', cron: '0 0 1 * *' },
+  { label: '1st & 15th at midnight', cron: '0 0 1,15 * *' },
+  { label: 'Nightly backup Mon–Sat at 2:30 AM', cron: '30 2 * * 1-6' },
+  { label: 'Weekends every 30 min (10 AM–6 PM)', cron: '*/30 10-18 * * 0,6' },
+  { label: 'Quarterly (Jan, Apr, Jul, Oct) at 6 AM', cron: '0 6 1 1,4,7,10 *' },
+  { label: 'End of business Friday (5:45 PM)', cron: '45 17 * * 5' },
+  { label: 'Yearly (1 Jan midnight)', cron: '0 0 1 1 *' },
 ]
 
 function defaultField(): CronField {
@@ -82,6 +92,13 @@ function getOrdinal(n: number): string {
 
 function describeField(value: string, index: number): string {
   if (value === '*') return ''
+
+  if (value.includes(',')) {
+    const items = value.split(',')
+    if (index === 4) return items.map((p) => DAY_NAMES[parseInt(p)] || p).join(', ')
+    if (index === 3) return items.map((p) => MONTH_NAMES[parseInt(p)] || p).join(', ')
+    return value
+  }
 
   if (value.startsWith('*/')) {
     const step = parseInt(value.slice(2))
@@ -149,6 +166,47 @@ function describeCron(expression: string): string {
       const h12 = h === 0 ? 12 : h > 12 ? h - 12 : h
       const mStr = m.toString().padStart(2, '0')
       return `On the ${getOrdinal(d)} of every month at ${h12}:${mStr} ${period}`
+    }
+  }
+
+  // Comma in hour — e.g. twice daily (0 8,20 * * *)
+  if (minute !== '*' && !minute.includes(',') && hour.includes(',') && dayOfMonth === '*' && month === '*' && dayOfWeek === '*') {
+    const m = parseInt(minute)
+    const hours = hour.split(',').map(Number)
+    if (!isNaN(m) && hours.every((h) => !isNaN(h))) {
+      const times = hours.map((h) => {
+        const period = h >= 12 ? 'PM' : 'AM'
+        const h12 = h === 0 ? 12 : h > 12 ? h - 12 : h
+        return `${h12}:${m.toString().padStart(2, '0')} ${period}`
+      })
+      return `Every day at ${times.join(' and ')}`
+    }
+  }
+
+  // Comma in day of month — e.g. 1st and 15th (0 0 1,15 * *)
+  if (minute !== '*' && hour !== '*' && dayOfMonth.includes(',') && month === '*' && dayOfWeek === '*') {
+    const h = parseInt(hour)
+    const m = parseInt(minute)
+    if (!isNaN(h) && !isNaN(m)) {
+      const period = h >= 12 ? 'PM' : 'AM'
+      const h12 = h === 0 ? 12 : h > 12 ? h - 12 : h
+      const mStr = m.toString().padStart(2, '0')
+      const days = dayOfMonth.split(',').map((d) => getOrdinal(parseInt(d))).join(' & ')
+      return `On the ${days} of every month at ${h12}:${mStr} ${period}`
+    }
+  }
+
+  // Specific day of month AND specific month — e.g. yearly (0 0 1 1 *)
+  if (minute !== '*' && hour !== '*' && dayOfMonth !== '*' && month !== '*' && dayOfWeek === '*') {
+    const h = parseInt(hour)
+    const m = parseInt(minute)
+    const d = parseInt(dayOfMonth)
+    const mo = parseInt(month)
+    if (!isNaN(h) && !isNaN(m) && !isNaN(d) && !isNaN(mo)) {
+      const period = h >= 12 ? 'PM' : 'AM'
+      const h12 = h === 0 ? 12 : h > 12 ? h - 12 : h
+      const mStr = m.toString().padStart(2, '0')
+      return `On ${MONTH_NAMES[mo]} ${getOrdinal(d)} at ${h12}:${mStr} ${period}`
     }
   }
 
