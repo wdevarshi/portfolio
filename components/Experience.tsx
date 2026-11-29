@@ -24,7 +24,7 @@ const experienceData: ExperienceItem[] = [
         logo: "/logos/respiree.png"
     },
     {
-        title: "Lead Engineer",
+        title: "Technical Lead",
         company: "BlueSG",
         period: "Jan 2025 - Dec 2025: 1 year",
         location: "Singapore",
