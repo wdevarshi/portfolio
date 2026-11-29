@@ -78,6 +78,16 @@ const experienceData: ExperienceItem[] = [
             "Contributed to major e-commerce platform features"
         ],
         logo: "/logos/flipkart.png"
+    },
+    {
+        title: "Summer Intern",
+        company: "Samsung Research India",
+        period: "May 2014 - Jul 2014",
+        location: "Bangalore, India",
+        description: [
+            "Built a C++/Qt prototype for CT-based virtual colonoscopy that was integrated into the shipped product."
+        ],
+        logo: "/logos/samsung.svg"
     }
 ]
 export default function Experience() {
